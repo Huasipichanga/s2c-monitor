@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#E8512A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="S2C Monitor">
+<title>S2C · Monitor de campo</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --orange:#E8512A;--orange-dark:#C43D1A;--orange-light:#FDF0EB;--orange-border:#F5C4B3;
+  --yellow:#F5B829;--blue:#3D8FC2;--blue-light:#EAF4FB;--pink:#E8647A;
+  --bg:#ffffff;--bg2:#f7f6f4;--bg3:#eeede9;
+  --text:#1a1a1a;--text2:#555;--text3:#999;
+  --border:#e2e0dc;--border2:#ccc;
+  --radius:8px;--radius-lg:12px
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#1a1a1a;--bg2:#242424;--bg3:#2e2e2e;--text:#f0f0f0;--text2:#aaa;--text3:#666;--border:#333;--border2:#444}
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.app{max-width:480px;margin:0 auto;padding:0 0 90px}
+
+/* Header */
+.hdr{background:var(--bg);border-bottom:1px solid var(--border);padding:14px 16px 10px;position:sticky;top:0;z-index:100}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hdr-logo{display:flex;align-items:center;gap:10px}
+.hdr-logo img{height:28px;width:auto}
+.hdr-title{font-size:13px;font-weight:600;color:var(--text2)}
+.badge{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600}
+.badge.on{background:#dcfce7;color:#15803d}
+.badge.off{background:#fef9c3;color:#854d0e}
+.pbar{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.pfill{height:100%;background:var(--orange);transition:width .4s ease;border-radius:2px}
+.slabel{font-size:11px;color:var(--text3);margin-top:5px}
+
+/* Pending */
+.pend{background:#fef9c3;border-bottom:1px solid #fde047;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pend p{font-size:12px;color:#854d0e;font-weight:500}
+.btn-sm{font-size:12px;padding:5px 12px;background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);cursor:pointer;color:var(--text);font-weight:500}
+
+/* Sections */
+.sec{padding:16px;border-bottom:1px solid var(--border)}
+.stitle{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px;display:flex;align-items:center;gap:7px}
+.stitle-dot{width:8px;height:8px;border-radius:50%;background:var(--orange);flex-shrink:0}
+.fgroup{margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--text2);margin-bottom:5px;font-weight:500}
+select,input[type=text],textarea{width:100%;font-size:15px;padding:10px 12px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);-webkit-appearance:none;appearance:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--orange);box-shadow:0 0 0 3px rgba(232,81,42,.12)}
+textarea{resize:vertical;min-height:72px;font-family:inherit}
+
+/* Clicker */
+.ck-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.ck-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ck-lbl{font-size:11px;color:var(--text2);text-align:center;line-height:1.4;font-weight:500}
+.ck-sub{font-size:10px;color:var(--text3);font-weight:400}
+.ck-num{font-size:32px;font-weight:700;color:var(--text);line-height:1;transition:transform .12s}
+.ck-btns{display:flex;align-items:center;gap:8px}
+.bminus{width:38px;height:38px;border-radius:50%;border:1px solid var(--border2);background:var(--bg);color:var(--text);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;user-select:none;font-weight:300}
+.bminus:active{transform:scale(.85);background:var(--bg2)}
+.bplus{width:46px;height:46px;border-radius:50%;border:none;background:var(--orange);color:#fff;font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;user-select:none;font-weight:300;box-shadow:0 2px 8px rgba(232,81,42,.35)}
+.bplus:active{transform:scale(.85);background:var(--orange-dark)}
+.total-bar{background:var(--orange-light);border:1px solid var(--orange-border);border-radius:var(--radius);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.total-bar span{font-size:13px;color:var(--orange-dark);font-weight:500}
+.total-bar strong{font-size:22px;font-weight:700;color:var(--orange-dark)}
+
+/* Radio pills */
+.rg{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.rp input[type=radio]{display:none}
+.rp label{font-size:13px;padding:6px 12px;border:1px solid var(--border2);border-radius:20px;cursor:pointer;color:var(--text2);background:var(--bg);transition:all .15s;margin-bottom:0;font-weight:400}
+.rp input:checked+label{background:var(--orange);color:#fff;border-color:var(--orange);font-weight:500}
+
+/* Seguridad */
+.sg-g{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.sp input[type=radio]{display:none}
+.sp label{font-size:13px;padding:6px 12px;border-radius:20px;cursor:pointer;border:1px solid var(--border2);transition:all .15s;margin-bottom:0;background:var(--bg);color:var(--text2)}
+.sp input:checked+label.ms{background:#dcfce7;color:#166534;border-color:#86efac}
+.sp input:checked+label.sg{background:#fef9c3;color:#854d0e;border-color:#fde047}
+.sp input:checked+label.ins{background:#fed7aa;color:#9a3412;border-color:#fb923c}
+.sp input:checked+label.mis{background:#fecaca;color:#991b1b;border-color:#f87171}
+
+/* Persona card */
+.pcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-bottom:10px}
+.phdr{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.phdr-num{width:20px;height:20px;border-radius:50%;background:var(--orange);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* Actividades */
+.ablock{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:10px}
+.abhdr{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;background:var(--bg2)}
+.abtitle{font-size:14px;font-weight:500;color:var(--text);display:flex;align-items:center;gap:8px}
+.abtitle-dot{width:6px;height:6px;border-radius:50%;background:var(--yellow);flex-shrink:0}
+.actr{display:flex;align-items:center;gap:10px}
+.acnum{font-size:24px;font-weight:700;color:var(--text);min-width:30px;text-align:center;transition:transform .12s}
+.abm{width:34px;height:34px;border-radius:50%;border:1px solid var(--border2);background:var(--bg);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;user-select:none}
+.abm:active{transform:scale(.85)}
+.abp{width:42px;height:42px;border-radius:50%;border:none;background:var(--orange);color:#fff;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;user-select:none;box-shadow:0 2px 6px rgba(232,81,42,.3)}
+.abp:active{transform:scale(.85);background:var(--orange-dark)}
+.atiempos{padding:12px 14px 14px;background:var(--bg);display:none;border-top:1px solid var(--border)}
+.atiempos.vis{display:block}
+.at-lbl{font-size:11px;color:var(--text3);margin-bottom:10px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+.tchips{display:flex;flex-wrap:wrap;gap:7px}
+.tchip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:5px 10px;border:1px solid var(--border2);border-radius:20px;background:var(--bg2);color:var(--text2)}
+.tchip select{font-size:12px;padding:0;border:none;background:transparent;color:var(--text);margin-bottom:0;width:auto;cursor:pointer;-webkit-appearance:none}
+
+/* Nav */
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--border);padding:12px 16px;display:flex;gap:10px;max-width:480px;margin:0 auto;z-index:200}
+.bnav{flex:1;padding:14px;border-radius:var(--radius);font-size:15px;cursor:pointer;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;border:none}
+.bprev{background:var(--bg2);color:var(--text2);border:1px solid var(--border2)}
+.bnext{background:var(--orange);color:#fff;box-shadow:0 2px 10px rgba(232,81,42,.3)}
+.bnext:active,.bprev:active{transform:scale(.98)}
+
+/* Steps */
+.step{display:none}
+.step.active{display:block}
+
+/* Success */
+.ok{display:none;padding:48px 20px;text-align:center}
+.ok-icon{width:72px;height:72px;background:var(--orange-light);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px}
+.ok h2{font-size:22px;font-weight:700;margin-bottom:10px}
+.ok p{font-size:15px;color:var(--text2);margin-bottom:28px;line-height:1.6}
+.bnuevo{padding:14px 36px;background:var(--orange);color:#fff;border:none;border-radius:var(--radius);font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 2px 10px rgba(232,81,42,.3)}
+
+/* Config */
+.cfg{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin:16px;font-size:13px;color:var(--text2);line-height:1.7}
+.cfg strong{color:var(--text);font-weight:600}
+.cfg code{font-family:monospace;font-size:11px;background:var(--bg3);padding:2px 6px;border-radius:4px;word-break:break-all}
+
+/* Photo */
+.photo-zone{background:var(--bg2);border:2px dashed var(--border2);border-radius:var(--radius-lg);padding:24px;text-align:center;cursor:pointer}
+.photo-zone p{font-size:14px;color:var(--text2);margin-top:8px}
+.photo-zone small{font-size:11px;color:var(--text3)}
+.previews{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.previews img{width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
+
+/* Espacio tag */
+.espacio-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:20px;font-weight:500;margin-bottom:14px}
+.espacio-tag.renovarte{background:#FDF0EB;color:#C43D1A;border:1px solid #F5C4B3}
+.espacio-tag.ess{background:var(--blue-light);color:#1e5f8a;border:1px solid #a8d4ef}
+</style>
+</head>
+<body>
+<div class="app" id="APP">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="hdr-logo">
+        <img src="Logo_S2Cities.png" alt="Safe and Sound Cities" onerror="this.style.display='none';document.getElementById('hdr-fallback').style.display='block'">
+        <span id="hdr-fallback" style="display:none;font-size:15px;font-weight:700;color:var(--orange)">S2C</span>
+        <span class="hdr-title">Monitor de campo</span>
+      </div>
+      <span class="badge" id="SB">...</span>
+    </div>
+    <div class="pbar"><div class="pfill" id="PF" style="width:20%"></div></div>
+    <div class="slabel" id="SL">Paso 1 de 5 — Datos de sesión</div>
+  </div>
+
+  <!-- PENDING BAR -->
+  <div id="PB" class="pend" style="display:none">
+    <p>📤 <span id="PC">0</span> registros pendientes de enviar</p>
+    <button class="btn-sm" onclick="syncPending()">Sincronizar</button>
+  </div>
+
+  <!-- PASO 1 -->
+  <div class="step active" id="step1">
+    <div class="sec">
+      <div class="stitle"><span class="stitle-dot"></span>Datos de la sesión</div>
+      <div class="fgroup">
+        <label>Espacio de levantamiento</label>
+        <select id="espacio" onchange="updateEspacioTag()">
+          <option value="">Seleccionar...</option>
+          <option value="Renovarte">Renovarte</option>
+          <option value="Espacio Sano y Seguro">Espacio Sano y Seguro</option>
+        </select>
+        <div id="espacioTag" style="margin-top:8px"></div>
+      </div>
+      <div class="fgroup">
+        <label>Horario de registro</label>
+        <select id="horario">
+          <option value="">Seleccionar...</option>
+          <option>Jueves 10h00–11h00</option>
+          <option>Jueves 14h00–15h00</option>
+          <option>Viernes 10h00–11h00</option>
+          <option>Viernes 16h00–17h00</option>
+        </select>
+      </div>
+      <div class="fgroup">
+        <label>Clima</label>
+        <select id="clima">
+          <option value="">Seleccionar...</option>
+          <option>☀️ Soleado</option>
+          <option>🌤️ Parcialmente nublado</option>
+          <option>☁️ Nublado</option>
+          <option>🌧️ Lluvia</option>
+        </select>
+      </div>
+      <div class="fgroup">
+        <label>Voluntarios presentes (separados por coma)</label>
+        <textarea id="voluntarios" placeholder="Ej: Karla Cedeño, Daniel Verdesoto..."></textarea>
+      </div>
+      <div class="fgroup" style="margin-bottom:0">
+        <label>Fecha del levantamiento</label>
+        <input type="text" id="fecha" placeholder="dd/mm/aaaa">
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 2 -->
+  <div class="step" id="step2">
+    <div class="sec">
+      <div class="stitle"><span class="stitle-dot" style="background:var(--blue)"></span>Conteo de personas en el espacio</div>
+      <p style="font-size:13px;color:var(--text3);margin-bottom:16px">Presiona <strong style="color:var(--text)">+</strong> por cada persona que pasa. El <strong style="color:var(--text)">−</strong> corrige errores.</p>
+      <div class="ck-grid" id="CG"></div>
+      <div class="total-bar">
+        <span>Total en el espacio</span>
+        <strong id="TOT">0</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 3 -->
+  <div class="step" id="step3">
+    <div class="sec">
+      <div class="stitle"><span class="stitle-dot" style="background:var(--yellow)"></span>Entrevistas (hasta 5 personas)</div>
+      <p style="font-size:13px;color:var(--text3);margin-bottom:16px">Completa los datos de cada persona entrevistada en el espacio.</p>
+      <div id="PC2"></div>
+    </div>
+  </div>
+
+  <!-- PASO 4 -->
+  <div class="step" id="step4">
+    <div class="sec">
+      <div class="stitle"><span class="stitle-dot" style="background:var(--pink)"></span>Actividades observadas</div>
+      <p style="font-size:13px;color:var(--text3);margin-bottom:16px">Cuenta cuántas personas realizan cada actividad. Por cada persona aparece un campo de tiempo de permanencia.</p>
+      <div id="AC"></div>
+    </div>
+  </div>
+
+  <!-- PASO 5 -->
+  <div class="step" id="step5">
+    <div class="sec">
+      <div class="stitle"><span class="stitle-dot" style="background:var(--orange)"></span>Fotos del espacio</div>
+      <p style="font-size:13px;color:var(--text3);margin-bottom:14px">Una foto al inicio + una al final. Agrega más si observas algo inusual.</p>
+      <div class="photo-zone" onclick="document.getElementById('FI').click()">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <p>Adjuntar fotos del espacio</p>
+        <small>Las fotos se subirán a Google Drive</small>
+        <input type="file" id="FI" accept="image/*" multiple style="display:none">
+      </div>
+      <div class="previews" id="FP"></div>
+    </div>
+    <div class="sec">
+      <div class="stitle"><span class="stitle-dot" style="background:var(--text3)"></span>Foto de la ficha física</div>
+      <div class="photo-zone" onclick="document.getElementById('FI2').click()">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <p>Foto del registro en papel</p>
+        <input type="file" id="FI2" accept="image/*" style="display:none">
+      </div>
+      <div id="FP2" style="margin-top:10px"></div>
+    </div>
+    <div class="cfg" id="CFG">
+      <strong>⚙️ Configuración — solo tú, una única vez</strong><br><br>
+      Los voluntarios nunca verán esto. Pega la URL del Apps Script — queda guardada en el dispositivo para siempre y los datos llegarán directo a tu hoja <code>1BLxTMx0MnOvDmT0m...</code> en la pestaña <code>App_Monitor</code>.<br><br>
+      <label>URL del Apps Script Web App</label>
+      <input type="text" id="SU" placeholder="https://script.google.com/macros/s/..." style="font-size:12px;font-family:monospace;margin-top:4px">
+      <button onclick="saveScriptUrl()" style="margin-top:8px;width:100%;padding:10px;background:var(--orange);color:#fff;border:none;border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer">Guardar URL</button>
+      <p style="font-size:11px;color:var(--text3);margin-top:6px">Una vez guardada, esta sección desaparece para todos.</p>
+    </div>
+    <div id="CFG_OK" style="display:none;background:#dcfce7;border:1px solid #86efac;border-radius:var(--radius-lg);padding:14px;margin:16px;font-size:13px;color:#166534">
+      ✓ Conexión con Google Sheets configurada. Los datos se envían automáticamente.
+    </div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div class="ok" id="OK">
+    <div class="ok-icon">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#E8512A" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <h2>¡Registro guardado!</h2>
+    <p id="OM">Los datos se enviaron a Google Sheets correctamente.</p>
+    <button class="bnuevo" onclick="resetApp()">Nuevo registro</button>
+  </div>
+
+  <!-- NAV -->
+  <div class="nav" id="NAV">
+    <button class="bnav bprev" id="BP" onclick="prevStep()" style="display:none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      Atrás
+    </button>
+    <button class="bnav bnext" id="BN" onclick="nextStep()">
+      Siguiente
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const NS=5;let cur=1;
+const CKS=[
+  {k:'ninos_h',l:'Niños',s:'<14 años · masc.'},
+  {k:'ninas_m',l:'Niñas',s:'<14 años · fem.'},
+  {k:'jov_m',l:'Jóvenes mujeres',s:'15–29 años'},
+  {k:'jov_h',l:'Jóvenes hombres',s:'15–29 años'},
+  {k:'adult_h',l:'Adultos hombres',s:'30–59 años'},
+  {k:'adult_m',l:'Adultas mujeres',s:'30–59 años'},
+  {k:'mayor_h',l:'Ad. mayores H',s:'60+ años'},
+  {k:'mayor_m',l:'Ad. mayores M',s:'60+ años'},
+  {k:'disc_h',l:'Discapacidad',s:'hombre'},
+  {k:'disc_m',l:'Discapacidad',s:'mujer'},
+  {k:'cicl_h',l:'Ciclistas',s:'hombre'},
+  {k:'cicl_m',l:'Ciclistas',s:'mujer'},
+  {k:'lib_esp_h',l:'Libando espacio',s:'hombre'},
+  {k:'lib_esp_m',l:'Libando espacio',s:'mujer'},
+  {k:'lib_pas_h',l:'Libando pasaje',s:'hombre'},
+  {k:'lib_pas_m',l:'Libando pasaje',s:'mujer'}
+];
+const ACTS=[
+  {k:'jugar',l:'Jugar'},
+  {k:'libar',l:'Libar en el espacio'},
+  {k:'fumar',l:'Fumar'},
+  {k:'acomp',l:'Acompañar a jugar'},
+  {k:'asiento_inf',l:'Asiento informal'},
+  {k:'asiento_for',l:'Asiento formal'},
+  {k:'orinar',l:'Orinar'}
+];
+const TOPTS=['','1–2 min','3–5 min','6–10 min','11–20 min','21–30 min','30+ min'];
+let ck={},ac={};
+CKS.forEach(({k})=>ck[k]=0);
+ACTS.forEach(({k})=>ac[k]=0);
+
+function updateEspacioTag(){
+  const v=document.getElementById('espacio').value;
+  const t=document.getElementById('espacioTag');
+  if(v==='Renovarte')t.innerHTML='<span class="espacio-tag renovarte">📍 Renovarte · Ingahurco</span>';
+  else if(v==='Espacio Sano y Seguro')t.innerHTML='<span class="espacio-tag ess">📍 Espacio Sano y Seguro</span>';
+  else t.innerHTML='';
+}
+
+function buildCK(){
+  document.getElementById('CG').innerHTML=CKS.map(({k,l,s})=>`
+    <div class="ck-card">
+      <div class="ck-lbl">${l}<br><span class="ck-sub">${s}</span></div>
+      <div class="ck-num" id="cn-${k}">0</div>
+      <div class="ck-btns">
+        <button class="bminus" onclick="cd('${k}')" aria-label="Restar">−</button>
+        <button class="bplus" onclick="ci('${k}')" aria-label="Sumar">+</button>
+      </div>
+    </div>`).join('');
+}
+function ci(k){ck[k]++;const e=document.getElementById('cn-'+k);e.textContent=ck[k];e.style.transform='scale(1.4)';setTimeout(()=>e.style.transform='scale(1)',130);ut();}
+function cd(k){if(ck[k]>0){ck[k]--;document.getElementById('cn-'+k).textContent=ck[k];ut();}}
+function ut(){document.getElementById('TOT').textContent=CKS.reduce((s,{k})=>s+ck[k],0);}
+
+function buildP(){
+  let h='';
+  for(let i=1;i<=5;i++){
+    h+=`<div class="pcard">
+      <div class="phdr"><div class="phdr-num">${i}</div>Persona ${i}</div>
+      <label>Sexo</label>
+      <div class="rg">
+        <div class="rp"><input type="radio" name="sx${i}" id="sm${i}" value="Masculino"><label for="sm${i}">Masculino</label></div>
+        <div class="rp"><input type="radio" name="sx${i}" id="sf${i}" value="Femenino"><label for="sf${i}">Femenino</label></div>
+        <div class="rp"><input type="radio" name="sx${i}" id="so${i}" value="Otro"><label for="so${i}">Otro</label></div>
+      </div>
+      <label>Edad aproximada</label>
+      <div class="rg">
+        <div class="rp"><input type="radio" name="ed${i}" id="en${i}" value="Niños/as"><label for="en${i}">Niños/as</label></div>
+        <div class="rp"><input type="radio" name="ed${i}" id="ej${i}" value="Jóven"><label for="ej${i}">Joven</label></div>
+        <div class="rp"><input type="radio" name="ed${i}" id="ea${i}" value="Adulto"><label for="ea${i}">Adulto</label></div>
+        <div class="rp"><input type="radio" name="ed${i}" id="eam${i}" value="Adulto Mayor"><label for="eam${i}">Ad. mayor</label></div>
+      </div>
+      <label>¿Cómo se siente en este espacio?</label>
+      <div class="sg-g">
+        <div class="sp"><input type="radio" name="sg${i}" id="sms${i}" value="🟢 Muy seguro"><label for="sms${i}" class="ms">Muy seguro</label></div>
+        <div class="sp"><input type="radio" name="sg${i}" id="ss${i}" value="🟡 Seguro"><label for="ss${i}" class="sg">Seguro</label></div>
+        <div class="sp"><input type="radio" name="sg${i}" id="si${i}" value="🟠 Inseguro"><label for="si${i}" class="ins">Inseguro</label></div>
+        <div class="sp"><input type="radio" name="sg${i}" id="smi${i}" value="🔴 Muy inseguro"><label for="smi${i}" class="mis">Muy inseguro</label></div>
+      </div>
+      <label>¿Qué opinas de este espacio?</label>
+      <textarea name="op${i}" placeholder="Escribe la respuesta textual..." style="margin-bottom:0"></textarea>
+    </div>`;
+  }
+  document.getElementById('PC2').innerHTML=h;
+}
+
+function buildAC(){
+  document.getElementById('AC').innerHTML=ACTS.map(({k,l})=>`
+    <div class="ablock">
+      <div class="abhdr">
+        <div class="abtitle"><span class="abtitle-dot"></span>${l}</div>
+        <div class="actr">
+          <button class="abm" onclick="ad('${k}')" aria-label="Restar">−</button>
+          <div class="acnum" id="an-${k}">0</div>
+          <button class="abp" onclick="aa('${k}')" aria-label="Sumar">+</button>
+        </div>
+      </div>
+      <div class="atiempos" id="at-${k}">
+        <div class="at-lbl">Tiempo de permanencia por persona</div>
+        <div class="tchips" id="tc-${k}"></div>
+      </div>
+    </div>`).join('');
+}
+function aa(k){ac[k]++;const e=document.getElementById('an-'+k);e.textContent=ac[k];e.style.transform='scale(1.3)';setTimeout(()=>e.style.transform='scale(1)',130);rt(k);}
+function ad(k){if(ac[k]>0){ac[k]--;document.getElementById('an-'+k).textContent=ac[k];rt(k);}}
+function rt(k){
+  const n=ac[k],g=document.getElementById('tc-'+k),t=document.getElementById('at-'+k);
+  if(n===0){t.classList.remove('vis');g.innerHTML='';return;}
+  t.classList.add('vis');
+  const ex=g.querySelectorAll('.tchip').length;
+  if(ex<n){for(let i=ex+1;i<=n;i++){const o=TOPTS.map(v=>`<option value="${v}">${v||'P'+i}</option>`).join('');g.innerHTML+=`<div class="tchip">👤<select id="t-${k}-${i}">${o}</select></div>`;}}
+  else{while(g.querySelectorAll('.tchip').length>n)g.removeChild(g.lastChild);}
+}
+
+const STEP_LABELS=['Datos de sesión','Conteo de personas','Entrevistas','Actividades observadas','Fotos y envío'];
+function setStep(n){
+  document.getElementById('step'+cur).classList.remove('active');
+  cur=n;
+  document.getElementById('step'+cur).classList.add('active');
+  document.getElementById('PF').style.width=(n/NS*100)+'%';
+  document.getElementById('SL').textContent=`Paso ${n} de ${NS} — ${STEP_LABELS[n-1]}`;
+  document.getElementById('BP').style.display=n>1?'flex':'none';
+  const btn=document.getElementById('BN');
+  if(n===NS){btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Guardar registro';}
+  else{btn.innerHTML='Siguiente <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>';}
+  window.scrollTo(0,0);
+}
+function nextStep(){if(cur===NS){submitForm();return;}setStep(cur+1);}
+function prevStep(){if(cur>1)setStep(cur-1);}
+
+function collectData(){
+  const rv=n=>{const e=document.querySelector(`[name="${n}"]:checked`);return e?e.value:'';};
+  const tv=n=>{const e=document.querySelector(`[name="${n}"]`);return e?e.value:'';};
+  const now=new Date();
+  const ts=now.toLocaleDateString('es-EC')+' '+now.toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const personas={};
+  for(let i=1;i<=5;i++){personas[`Sexo_P${i}`]=rv('sx'+i);personas[`Edad_P${i}`]=rv('ed'+i);personas[`Seguridad_P${i}`]=rv('sg'+i);personas[`Opinion_P${i}`]=tv('op'+i);}
+  const actividades={};
+  ACTS.forEach(({k,l})=>{
+    actividades[`Act_${l}_personas`]=ac[k];
+    const ts2=[];for(let i=1;i<=ac[k];i++){const s=document.getElementById(`t-${k}-${i}`);if(s)ts2.push(s.value);}
+    actividades[`Act_${l}_tiempos`]=ts2.join(' | ');
+  });
+  return {'Marca temporal':ts,'Espacio':document.getElementById('espacio').value,'Horario':document.getElementById('horario').value,'Clima':document.getElementById('clima').value,'Voluntarios':document.getElementById('voluntarios').value,'Fecha':document.getElementById('fecha').value,...Object.fromEntries(CKS.map(({k,l})=>[l,ck[k]])),...personas,...actividades};
+}
+
+function gP(){try{return JSON.parse(localStorage.getItem('s2c_pending')||'[]');}catch(e){return[];}}
+function sP(a){try{localStorage.setItem('s2c_pending',JSON.stringify(a));}catch(e){}}
+function upPB(){const p=gP();document.getElementById('PB').style.display=p.length?'flex':'none';document.getElementById('PC').textContent=p.length;}
+
+async function send(data){
+  let url=document.getElementById('SU').value.trim()||localStorage.getItem('s2c_url')||'';
+  if(url)localStorage.setItem('s2c_url',url);
+  if(!url)throw new Error('Sin URL');
+  await fetch(url,{method:'POST',mode:'no-cors',body:JSON.stringify(data),headers:{'Content-Type':'application/json'}});
+}
+async function syncPending(){
+  const p=gP();if(!p.length)return;
+  const rem=[];
+  for(const d of p){try{await send(d);}catch(e){rem.push(d);}}
+  sP(rem);upPB();
+  if(rem.length<p.length)alert(`✓ ${p.length-rem.length} registro(s) sincronizados.`);
+}
+async function submitForm(){
+  const data=collectData();let msg;
+  const url=document.getElementById('SU').value.trim()||localStorage.getItem('s2c_url')||'';
+  if(url)localStorage.setItem('s2c_url',url);
+  if(navigator.onLine&&url){
+    try{await send(data);msg='Datos enviados correctamente a Google Sheets ✓';}
+    catch(e){const p=gP();p.push(data);sP(p);msg='Guardado localmente. Se sincronizará cuando haya conexión.';}
+  }else{
+    const p=gP();p.push(data);sP(p);
+    msg=url?'Sin conexión — guardado localmente. Se sincronizará al reconectarse.':'Guardado localmente. Configura la URL de Apps Script para enviar a Sheets.';
+  }
+  document.getElementById('OM').textContent=msg;
+  document.getElementById('APP').style.display='none';
+  document.getElementById('OK').style.display='block';
+  document.getElementById('NAV').style.display='none';
+  upPB();
+}
+function resetApp(){
+  CKS.forEach(({k})=>{ck[k]=0;document.getElementById('cn-'+k).textContent=0;});
+  ACTS.forEach(({k})=>{ac[k]=0;document.getElementById('an-'+k).textContent=0;document.getElementById('at-'+k).classList.remove('vis');document.getElementById('tc-'+k).innerHTML='';});
+  ut();buildP();
+  ['espacio','horario','clima','voluntarios','fecha'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('espacioTag').innerHTML='';
+  document.getElementById('FP').innerHTML='';
+  try{document.getElementById('FP2').innerHTML='';}catch(e){}
+  document.getElementById('APP').style.display='block';
+  document.getElementById('OK').style.display='none';
+  document.getElementById('NAV').style.display='flex';
+  setStep(1);upPB();
+}
+function upSt(){const b=document.getElementById('SB');if(navigator.onLine){b.textContent='En línea';b.className='badge on';}else{b.textContent='Sin conexión';b.className='badge off';}}
+window.addEventListener('online',()=>{upSt();syncPending();});
+window.addEventListener('offline',upSt);
+document.getElementById('FI').addEventListener('change',e=>{Array.from(e.target.files).forEach(f=>{document.getElementById('FP').innerHTML+=`<img src="${URL.createObjectURL(f)}">`;});});
+document.getElementById('FI2').addEventListener('change',e=>{if(e.target.files[0])document.getElementById('FP2').innerHTML=`<img src="${URL.createObjectURL(e.target.files[0])}" style="width:100%;border-radius:8px;border:1px solid var(--border)">`;});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+buildCK();buildP();buildAC();upSt();upPB();
+const su=localStorage.getItem('s2c_url');
+if(su){
+  document.getElementById('SU').value=su;
+  document.getElementById('CFG').style.display='none';
+  document.getElementById('CFG_OK').style.display='block';
+}
+
+function saveScriptUrl(){
+  const url=document.getElementById('SU').value.trim();
+  if(!url){alert('Pega la URL del Apps Script primero.');return;}
+  localStorage.setItem('s2c_url',url);
+  document.getElementById('CFG').style.display='none';
+  document.getElementById('CFG_OK').style.display='block';
+  alert('✓ URL guardada. Ya no necesitas volver a configurar esto.');
+}
+</script>
+</body>
+</html>
